@@ -10,3 +10,4 @@ exploration*.txt
 teams.csv
 write_staging.py
 .user.yml
+write_models.py

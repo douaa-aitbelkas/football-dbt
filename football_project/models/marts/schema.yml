@@ -1,0 +1,184 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "Dimension date. Une ligne par jour où au moins un match a été joué. Hiérarchie : date > mois > année > décennie."
+    columns:
+      - name: date_key
+        description: "Clé de substitution au format AAAAMMJJ."
+        data_tests:
+          - unique
+          - not_null
+      - name: full_date
+        description: "Date du match."
+        data_tests:
+          - not_null
+      - name: year
+        description: "Année."
+      - name: month
+        description: "Mois (1 à 12)."
+      - name: quarter
+        description: "Trimestre (1 à 4)."
+      - name: decade
+        description: "Décennie (ex. 1990)."
+      - name: decade_label
+        description: "Libellé de la décennie ; la décennie en cours est tronquée à la dernière année disponible (ex. 2020-2026)."
+
+  - name: dim_team
+    description: "Dimension sélection nationale. Une ligne par sélection. Hiérarchie : sélection > confédération. Utilisée avec deux rôles dans fact_match (domicile et extérieur)."
+    columns:
+      - name: team_key
+        description: "Clé de substitution de la sélection."
+        data_tests:
+          - unique
+          - not_null
+      - name: team_name
+        description: "Nom normalisé de la sélection (nom actuel)."
+        data_tests:
+          - unique
+          - not_null
+      - name: former_names
+        description: "Anciens noms connus de la sélection (table former_names), séparés par des virgules."
+      - name: confederation
+        description: "Confédération de la sélection (seed team_confederation, source : pages Wikipedia des confédérations)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['UEFA', 'CAF', 'AFC', 'CONMEBOL', 'CONCACAF', 'OFC', 'Non rattachée']
+
+  - name: dim_tournament
+    description: "Dimension tournoi. Une ligne par tournoi. Hiérarchie : tournoi > catégorie > officiel / amical."
+    columns:
+      - name: tournament_key
+        description: "Clé de substitution du tournoi."
+        data_tests:
+          - unique
+          - not_null
+      - name: tournament_name
+        description: "Nom du tournoi tel que dans la source."
+        data_tests:
+          - unique
+          - not_null
+      - name: category
+        description: "Catégorie regroupant les 225 tournois en 6 valeurs."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Amical', 'Éliminatoires', 'Coupe du monde', 'Ligue des nations', 'Compétition continentale', 'Autre compétition']
+      - name: is_official
+        description: "Vrai si le match n'est pas un match amical."
+
+  - name: dim_location
+    description: "Dimension lieu. Une ligne par couple ville / pays. Hiérarchie : ville > pays."
+    columns:
+      - name: location_key
+        description: "Clé de substitution du lieu."
+        data_tests:
+          - unique
+          - not_null
+      - name: city
+        description: "Ville du match."
+      - name: country
+        description: "Pays du match."
+
+  - name: fact_match
+    description: "Table de faits. Une ligne par match international entre deux sélections à une date donnée."
+    columns:
+      - name: match_key
+        description: "Clé de substitution du match (hash de la date, des deux équipes et d'un numéro d'ordre)."
+        data_tests:
+          - unique
+          - not_null
+      - name: date_key
+        description: "Clé vers dim_date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: home_team_key
+        description: "Clé vers dim_team (équipe à domicile)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_key
+      - name: away_team_key
+        description: "Clé vers dim_team (équipe à l'extérieur)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_key
+      - name: tournament_key
+        description: "Clé vers dim_tournament."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_tournament')
+                field: tournament_key
+      - name: location_key
+        description: "Clé vers dim_location."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: home_score
+        description: "Buts de l'équipe à domicile."
+        data_tests:
+          - not_null
+      - name: away_score
+        description: "Buts de l'équipe à l'extérieur."
+        data_tests:
+          - not_null
+      - name: total_goals
+        description: "Somme des buts des deux équipes."
+      - name: goal_difference
+        description: "Buts à domicile moins buts à l'extérieur."
+      - name: is_home_win
+        description: "1 si l'équipe à domicile gagne, sinon 0."
+      - name: is_draw
+        description: "1 si match nul, sinon 0."
+      - name: is_away_win
+        description: "1 si l'équipe à l'extérieur gagne, sinon 0."
+      - name: is_neutral
+        description: "1 si le match se joue sur terrain neutre, sinon 0."
+      - name: has_shootout
+        description: "1 si le match s'est terminé par une séance de tirs au but, sinon 0."
+
+  - name: fact_shootout
+    description: "Table de faits. Une ligne par séance de tirs au but rattachée à un match de fact_match."
+    columns:
+      - name: match_key
+        description: "Clé du match (vers fact_match)."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fact_match')
+                field: match_key
+      - name: winner_team_key
+        description: "Clé vers dim_team (équipe gagnante)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_key
+      - name: loser_team_key
+        description: "Clé vers dim_team (équipe perdante)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_key
