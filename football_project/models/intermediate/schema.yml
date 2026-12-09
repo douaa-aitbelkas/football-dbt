@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: int_match_elo
+    description: "Modèle Python. Elo de chaque sélection avant et après chaque match (valeur initiale 1500, K = 30, sans bonus de terrain), calculé dans l'ordre chronologique."
+    columns:
+      - name: match_key
+        description: "Clé du match."
+        data_tests:
+          - unique
+          - not_null
+      - name: home_elo_pre
+        description: "Elo de l'équipe à domicile avant le match."
+        data_tests:
+          - not_null
+      - name: away_elo_pre
+        description: "Elo de l'équipe à l'extérieur avant le match."
+        data_tests:
+          - not_null
+      - name: home_expected_score
+        description: "Résultat attendu de l'équipe à domicile (entre 0 et 1), calculé sans bonus de terrain."
+        data_tests:
+          - not_null

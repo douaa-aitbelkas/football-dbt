@@ -20,8 +20,14 @@ select
     cast(m.result = 'D' as int)              as is_draw,
     cast(m.result = 'A' as int)              as is_away_win,
     cast(m.is_neutral as int)                as is_neutral,
-    cast(s.match_date is not null as int)    as has_shootout
+    cast(s.match_date is not null as int)    as has_shootout,
+    e.home_elo_pre,
+    e.away_elo_pre,
+    e.home_elo_post,
+    e.away_elo_post,
+    e.home_expected_score
 from {{ ref('int_matches') }} m
+join {{ ref('int_match_elo') }} e   on e.match_key = m.match_key
 join {{ ref('dim_date') }} d        on d.full_date = m.match_date
 join {{ ref('dim_team') }} ht       on ht.team_name = m.home_team
 join {{ ref('dim_team') }} aw       on aw.team_name = m.away_team

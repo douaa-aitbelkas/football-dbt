@@ -11,3 +11,4 @@ teams.csv
 write_staging.py
 .user.yml
 write_models.py
+write_elo.py

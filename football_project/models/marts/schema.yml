@@ -153,6 +153,26 @@ models:
         description: "1 si le match se joue sur terrain neutre, sinon 0."
       - name: has_shootout
         description: "1 si le match s'est terminé par une séance de tirs au but, sinon 0."
+      - name: home_elo_pre
+        description: "Elo de l'équipe à domicile avant le match."
+        data_tests:
+          - not_null
+      - name: away_elo_pre
+        description: "Elo de l'équipe à l'extérieur avant le match."
+        data_tests:
+          - not_null
+      - name: home_elo_post
+        description: "Elo de l'équipe à domicile après le match."
+        data_tests:
+          - not_null
+      - name: away_elo_post
+        description: "Elo de l'équipe à l'extérieur après le match."
+        data_tests:
+          - not_null
+      - name: home_expected_score
+        description: "Résultat attendu de l'équipe à domicile (0 à 1), calculé sans bonus de terrain."
+        data_tests:
+          - not_null
 
   - name: fact_shootout
     description: "Table de faits. Une ligne par séance de tirs au but rattachée à un match de fact_match."
@@ -182,3 +202,50 @@ models:
               arguments:
                 to: ref('dim_team')
                 field: team_key
+
+  - name: mart_team_decade
+    description: "Performance de chaque sélection par décennie : matchs, victoires, points, Elo de fin de décennie, tirs au but. Alimente la page « Pouvoir » du tableau de bord."
+    columns:
+      - name: decade
+        description: "Décennie."
+        data_tests:
+          - not_null
+      - name: team_key
+        description: "Clé vers dim_team."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_key
+      - name: points_per_match
+        description: "Points par match (3 par victoire, 1 par nul)."
+      - name: end_elo
+        description: "Elo de la sélection à son dernier match de la décennie."
+
+  - name: mart_kpi_decade
+    description: "KPI par décennie (KPI 1 à 5 et 8 à 10). Les KPI avancés ne sont renseignés que si la décennie compte au moins 100 matchs et 10 sélections actives."
+    columns:
+      - name: decade
+        description: "Décennie."
+        data_tests:
+          - unique
+          - not_null
+      - name: nb_matches
+        description: "Nombre de matchs (KPI 1)."
+      - name: goals_per_match
+        description: "Buts par match (KPI 2)."
+      - name: home_win_rate
+        description: "Taux de victoire à domicile hors terrain neutre (KPI 3)."
+      - name: draw_rate
+        description: "Taux de nuls (KPI 4)."
+      - name: friendly_share
+        description: "Part des matchs amicaux (KPI 5)."
+      - name: adjusted_home_advantage
+        description: "Avantage du terrain ajusté de la force des équipes (KPI 8)."
+      - name: hhi_normalized
+        description: "Indice de concentration HHI normalisé (KPI 9)."
+      - name: surprise_rate
+        description: "Taux de surprise : victoires de l'équipe d'Elo inférieur parmi les matchs non nuls (KPI 10)."
+      - name: meets_threshold
+        description: "Vrai si la décennie compte au moins 100 matchs et 10 sélections actives."
