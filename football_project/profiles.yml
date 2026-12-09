@@ -1,0 +1,8 @@
+football_project:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../football.duckdb
+      schema: main
+      threads: 4

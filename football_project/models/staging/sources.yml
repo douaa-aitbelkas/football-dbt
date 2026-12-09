@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "Fichiers CSV bruts Kaggle (Mart Jürisoo) chargés dans DuckDB"
+    tables:
+      - name: results
+      - name: shootouts
+      - name: goalscorers
+      - name: former_names
